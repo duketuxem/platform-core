@@ -1,0 +1,28 @@
+# A safety net only: ignored files can still be added by force.
+
+# Cluster access
+kubeconfig
+*.kubeconfig
+k3s.yaml
+
+# Keys and certificates
+*.agekey
+age.key
+keys.txt
+*.key
+*.pem
+id_rsa*
+id_ed25519*
+
+# Local configuration
+.env*
+inventory*.yaml
+*.retry
+
+# Scanner reports, which can contain the secrets found
+gitleaks-report*
+
+# Editors
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,55 @@
+- name: Install K3s
+  hosts: all
+  become: true
+  vars:
+    # Change the version and the three checksums together.
+    k3s_version: v1.37.4+k3s1
+    # Published in sha256sum-amd64.txt of the release.
+    k3s_sha256: ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
+    k3s_images_sha256: 9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08
+    # Published in install.sh.sha256sum at that tag.
+    k3s_installer_sha256: ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
+    k3s_release: "https://github.com/k3s-io/k3s/releases/download/{{ k3s_version | urlencode }}"
+  tasks:
+    - name: Check the architecture
+      ansible.builtin.assert:
+        that: ansible_facts['architecture'] == 'x86_64'
+
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name: [curl, zstd]
+        update_cache: true
+
+    - name: Create the image directory
+      ansible.builtin.file:
+        path: /var/lib/rancher/k3s/agent/images
+        state: directory
+        mode: "0755"
+
+    - name: Download the K3s system images
+      ansible.builtin.get_url:
+        url: "{{ k3s_release }}/k3s-airgap-images-amd64.tar.zst"
+        dest: /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst
+        checksum: "sha256:{{ k3s_images_sha256 }}"
+        mode: "0644"
+
+    - name: Download the K3s binary
+      ansible.builtin.get_url:
+        url: "{{ k3s_release }}/k3s"
+        dest: /usr/local/bin/k3s
+        checksum: "sha256:{{ k3s_sha256 }}"
+        mode: "0755"
+
+    - name: Download the installer of that release
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
+        dest: /usr/local/sbin/k3s-install.sh
+        checksum: "sha256:{{ k3s_installer_sha256 }}"
+        mode: "0755"
+
+    - name: Set up the K3s service
+      ansible.builtin.command: /usr/local/sbin/k3s-install.sh
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+      register: k3s_setup
+      changed_when: "'No change detected' not in k3s_setup.stdout"
