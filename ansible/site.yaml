@@ -33,13 +33,6 @@
         checksum: "sha256:{{ k3s_images_sha256 }}"
         mode: "0644"
 
-    - name: Download the K3s binary
-      ansible.builtin.get_url:
-        url: "{{ k3s_release }}/k3s"
-        dest: /usr/local/bin/k3s
-        checksum: "sha256:{{ k3s_sha256 }}"
-        mode: "0755"
-
     - name: Download the installer of that release
       ansible.builtin.get_url:
         url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
@@ -47,9 +40,19 @@
         checksum: "sha256:{{ k3s_installer_sha256 }}"
         mode: "0755"
 
+    - name: Download the K3s binary
+      ansible.builtin.get_url:
+        url: "{{ k3s_release }}/k3s"
+        dest: /usr/local/bin/k3s
+        checksum: "sha256:{{ k3s_sha256 }}"
+        mode: "0755"
+      register: k3s_binary
+
     - name: Set up the K3s service
       ansible.builtin.command: /usr/local/sbin/k3s-install.sh
       environment:
         INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        # The installer compares the binary before and after its own run, so it misses the one replaced above.
+        INSTALL_K3S_FORCE_RESTART: "{{ 'true' if k3s_binary is changed else 'false' }}"
       register: k3s_setup
       changed_when: "'No change detected' not in k3s_setup.stdout"
