@@ -62,6 +62,13 @@ infrastructure/     components deployed on every cluster
 scripts/            manifest validation
 ```
 
+Two other repositories complete the platform:
+
+- [platform-services](https://github.com/duketuxem/platform-services): the applications running on it.
+  Empty for now.
+- `platform-secrets`: your own private repository, kept offline, for addresses, domains and encrypted
+  secrets.
+
 ## Design
 
 - **K3s on Debian:** light enough for one machine, on a system that is easy to debug and recover.
